@@ -36,14 +36,22 @@
           <line x1="16" y1="13" x2="8" y2="13"/>
           <line x1="16" y1="17" x2="8" y2="17"/>
         </svg>
-        JSON Mode
+        JSON
       </button>
       <button class="mode-btn" data-mode="ai" id="btn-ai">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
         </svg>
-        AI Mode
+        AI
+      </button>
+      <button class="mode-btn" data-mode="api" id="btn-api">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="8,17 3,12 8,7"/>
+          <polyline points="16,7 21,12 16,17"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+        </svg>
+        API Fetch
       </button>
     </div>
 
@@ -72,6 +80,14 @@
             </button>
           </div>
           <span class="field-hint">Paste the chorcha.net exam page URL to auto-load answers</span>
+          <button id="cdn-lookup-btn" class="btn-cdn-lookup" title="Find answers via CDN data.json by question _id">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span id="cdn-lookup-text">Find Answers via CDN API</span>
+          </button>
+          <span class="field-hint cdn-hint">Searches <code>data.json</code> by question <code>_id</code> — open the exam tab first</span>
         </div>
       </div>
 
@@ -97,6 +113,80 @@
         </div>
         <textarea id="json-data" placeholder='[{ "1": "D", "2": "A", "3": "B" }]' spellcheck="false"></textarea>
         <span class="field-hint">Format: question number → answer letter (A-D)</span>
+      </div>
+    </div>
+
+    <!-- API Fetch Panel -->
+    <div id="panel-api" class="panel">
+      <!-- Fetch trigger -->
+      <div class="api-fetch-header">
+        <div class="api-fetch-info">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="8,17 3,12 8,7"/>
+            <polyline points="16,7 21,12 16,17"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+          </svg>
+          <span>Fetch &amp; Decode Exam API</span>
+        </div>
+        <button id="api-fetch-btn" class="btn-api-run" title="Run Chorcha API fetcher on active tab">
+          <svg id="api-fetch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+          Run
+        </button>
+      </div>
+
+      <span class="field-hint" style="margin-top:-4px;">Opens the active chorcha.net exam tab, fetches and decodes all questions. Cookies are sent automatically.</span>
+
+      <!-- Meta row (key + count) — hidden until fetched -->
+      <div id="api-meta-row" class="api-meta-row hidden">
+        <span class="api-meta-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span id="api-key-val">—</span>
+        </span>
+        <span class="api-meta-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="api-count-val">0 questions</span>
+        </span>
+      </div>
+
+      <!-- Code box -->
+      <div id="api-response-wrap" class="api-response-wrap hidden">
+        <div class="api-code-header">
+          <span class="api-code-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16,18 22,12 16,6"/>
+              <polyline points="8,6 2,12 8,18"/>
+            </svg>
+            Decoded JSON Response
+          </span>
+          <div class="api-code-actions">
+            <button id="api-copy-btn" class="btn-icon-sm" title="Copy decoded JSON">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copy
+            </button>
+            <button id="api-clear-btn" class="btn-icon-sm btn-clear-api" title="Clear response">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3,6 5,6 21,6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6M14 11v6"/>
+              </svg>
+              Clear
+            </button>
+          </div>
+        </div>
+        <pre id="api-response-box" class="api-code-box"></pre>
+      </div>
+
+      <!-- Placeholder when nothing fetched yet -->
+      <div id="api-placeholder" class="api-placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>Click <strong>Run</strong> while on a chorcha.net exam page to fetch &amp; decode the full question JSON.</span>
       </div>
     </div>
 

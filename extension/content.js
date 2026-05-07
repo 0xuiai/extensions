@@ -130,7 +130,6 @@ async function startAutomation(config) {
 
     if (pendingContainers.length === 0) {
         console.log('Quiz Auto Pro: All questions already answered!');
-        submitQuiz();
         return { status: 'done', answered: total, total, skipped: 0 };
     }
 
@@ -210,9 +209,6 @@ async function startAutomation(config) {
         return { status: 'stopped' };
     }
 
-    // ── Submit ────────────────────────────────────────────
-    await submitQuiz();
-
     const skipped = failedContainers.length;
     console.log(`Quiz Auto Pro: Done. Answered ${answeredCount}/${total}. Skipped: ${skipped}`);
 
@@ -261,7 +257,19 @@ async function processQuestion(container, originalIndex, config) {
 
     if (config.mode === 'json') {
         let answersData = JSON.parse(config.jsonData);
-        if (Array.isArray(answersData)) answersData = answersData[0];
+
+        // Normalize: handle flat object, single-element array, or array-of-single-key-objects
+        if (Array.isArray(answersData)) {
+            if (answersData.length === 0) {
+                answersData = {};
+            } else if (answersData.length === 1) {
+                // [{"1":"C","2":"A",...}] or [{"1":"C"}]
+                answersData = answersData[0];
+            } else {
+                // [{"1":"C"},{"2":"A"},{"3":"B"},...] — merge all into one flat map
+                answersData = Object.assign({}, ...answersData);
+            }
+        }
 
         answerLabel = answersData[qNumber];
 
@@ -281,8 +289,12 @@ async function processQuestion(container, originalIndex, config) {
     if (answerLabel) {
         const target = options.find(o => o.label.toUpperCase() === answerLabel.toUpperCase());
         if (target) {
-            target.element.click();
+            // Use dispatchEvent (bubbles) for React/Next.js — bare .click() is often ignored
+            ['mousedown','mouseup','click'].forEach(type =>
+                target.element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+            );
             console.log(`Quiz Auto Pro: Q${qNumber} → ${answerLabel}`);
+            await sleep(80); // let React re-render before moving on
         } else {
             console.warn(`Quiz Auto Pro: Option "${answerLabel}" not found for Q${qNumber}`);
         }
@@ -336,36 +348,44 @@ async function fetchExamAnswers(apiUrl) {
 
     const data = await response.json();
 
-    // Navigate to questions array: data.exam.questions[]
-    const questions = data?.exam?.questions;
+    // API returns: { status, data: { exam: { questions: [] } } }
+    // Try all known paths in order
+    const questions =
+        data?.data?.exam?.questions ||
+        data?.exam?.questions       ||
+        data?.data?.questions       ||
+        data?.questions;
+
     if (!Array.isArray(questions) || questions.length === 0) {
-        throw new Error('No questions array found in API response (expected data.exam.questions[])');
+        throw new Error('No questions array found in API response.');
     }
 
     // Answer letter map: index 0 = A, 1 = B, 2 = C, 3 = D
     const LETTERS = ['A', 'B', 'C', 'D'];
 
     // Build serial map { "1": "C", "2": "A", ... }
+    // Each item structure: { p, q: { _id, answer, question, A, B, C, D }, s, t, type }
     const answers = {};
-    questions.forEach((q, idx) => {
+    questions.forEach((item, idx) => {
         const serial = String(idx + 1);
-        const answerVal = q.answer;
+        // Answer is at item.q.answer (primary) or item.answer (fallback)
+        const answerVal = item?.q?.answer ?? item?.answer;
 
         if (answerVal === undefined || answerVal === null) return;
 
         // If answer is already a letter string (A/B/C/D), use it directly
-        if (typeof answerVal === 'string' && /^[A-Da-d]$/.test(answerVal.trim())) {
+        if (typeof answerVal === 'string' && /^[A-Ea-e]$/.test(answerVal.trim())) {
             answers[serial] = answerVal.trim().toUpperCase();
         }
-        // If answer is a numeric index (0-3), convert to letter
-        else if (typeof answerVal === 'number' && answerVal >= 0 && answerVal <= 3) {
-            answers[serial] = LETTERS[answerVal];
+        // If answer is a numeric index (0-4), convert to letter
+        else if (typeof answerVal === 'number' && answerVal >= 0 && answerVal <= 4) {
+            answers[serial] = ['A','B','C','D','E'][answerVal];
         }
-        // If answer is a string digit "0"-"3"
-        else if (typeof answerVal === 'string' && /^[0-3]$/.test(answerVal)) {
-            answers[serial] = LETTERS[parseInt(answerVal)];
+        // If answer is a string digit "0"-"4"
+        else if (typeof answerVal === 'string' && /^[0-4]$/.test(answerVal)) {
+            answers[serial] = ['A','B','C','D','E'][parseInt(answerVal)];
         }
-        // Otherwise keep the raw value (let user inspect)
+        // Otherwise keep the raw value
         else {
             answers[serial] = String(answerVal).toUpperCase();
         }

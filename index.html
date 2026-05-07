@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JSON Decoder Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.6/ace.js"></script>
+  <style>
+    :root {
+      --bg-color: #0f111a;
+      --card-bg: rgba(255, 255, 255, 0.03);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --input-bg: rgba(0, 0, 0, 0.2);
+      --success: #10b981;
+      --error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.2), transparent 40%),
+                        radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.15), transparent 40%),
+                        radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.1), transparent 50%);
+      background-attachment: fixed;
+    }
+
+    header {
+      padding: 2rem 0;
+      text-align: center;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(15, 17, 26, 0.8);
+      backdrop-filter: blur(10px);
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+
+    .panel {
+      background: rgba(15, 17, 26, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .controls-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    input[type="text"], textarea {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+
+    .editor-container {
+      flex: 1;
+      min-height: 450px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      font-family: 'Fira Code', monospace;
+      font-size: 14px;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+    }
+    
+    .ace_editor {
+      background-color: rgba(0, 0, 0, 0.2) !important;
+    }
+    .ace_gutter {
+      background-color: rgba(0, 0, 0, 0.4) !important;
+      color: var(--text-muted) !important;
+      border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+    }
+
+    .file-upload-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+
+    .file-upload-wrapper input[type="file"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    button.secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: center;
+      margin: -1rem 0 1rem 0;
+    }
+
+    .btn-large {
+      padding: 1rem 3rem;
+      font-size: 1.1rem;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #818cf8);
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-large:hover {
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+    }
+
+    .status-msg {
+      font-size: 0.875rem;
+      text-align: center;
+      min-height: 20px;
+      margin-top: 0.5rem;
+    }
+
+    .status-msg.success { color: var(--success); }
+    .status-msg.error { color: var(--error); }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.1);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255,255,255,0.3);
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>JSON Decoder Pro</h1>
+    <p class="subtitle">Lightning-fast, precise JSON decryption tool</p>
+  </header>
+
+  <main>
+    <!-- Input Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          Input JSON
+        </h2>
+        <div class="file-upload-wrapper">
+          <button class="secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            Upload File
+          </button>
+          <input type="file" id="fileInput" accept=".json">
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <div class="input-group">
+          <label for="decryptionKey">Decryption Key</label>
+          <input type="text" id="decryptionKey" placeholder="e.g. Eqc7WMEwiaSijhw4">
+        </div>
+        <div class="input-group">
+          <label for="fieldsToDecode">Fields to Decode (comma separated)</label>
+          <input type="text" id="fieldsToDecode" placeholder="question, A, B, C, D, E, solution" value="question, A, B, C, D, E, solution,answer">
+        </div>
+      </div>
+
+      <div id="inputEditor" class="editor-container"></div>
+    </div>
+
+    <!-- Output Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+          Decoded JSON
+        </h2>
+        <div class="controls-group" style="gap: 0.5rem;">
+          <button class="secondary" id="copyBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            Copy
+          </button>
+          <button class="secondary" id="downloadBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Download
+          </button>
+        </div>
+      </div>
+      
+      <div id="outputEditor" class="editor-container"></div>
+
+      <div id="answersContainer" style="display: none; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
+         <div style="display: flex; justify-content: space-between; align-items: center;">
+           <label style="font-size: 1rem; color: var(--text-main); font-weight: 600;">Extracted Answers List</label>
+           <button class="secondary" id="copyAnswersBtn" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+             Copy List
+           </button>
+         </div>
+         <textarea id="answersTextarea" readonly style="min-height: 150px; resize: vertical; font-family: 'Fira Code', monospace;"></textarea>
+      </div>
+    </div>
+  </main>
+
+  <div class="action-row">
+    <div>
+      <button class="btn-large" id="decodeBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        Decode JSON
+      </button>
+      <div id="statusMsg" class="status-msg"></div>
+    </div>
+  </div>
+
+  <script>
+    // Elements
+    const fileInput = document.getElementById('fileInput');
+    
+    // Initialize Ace Editors
+    const inputEditor = ace.edit("inputEditor");
+    inputEditor.setTheme("ace/theme/tomorrow_night_eighties");
+    inputEditor.session.setMode("ace/mode/json");
+    inputEditor.setOptions({
+      showPrintMargin: false,
+      wrap: true,
+      fontSize: "14px"
+    });
+
+    const outputEditor = ace.edit("outputEditor");
+    outputEditor.setTheme("ace/theme/tomorrow_night_eighties");
+    outputEditor.session.setMode("ace/mode/json");
+    outputEditor.setOptions({
+      showPrintMargin: false,
+      wrap: true,
+      fontSize: "14px",
+      readOnly: true
+    });
+    const decryptionKey = document.getElementById('decryptionKey');
+    const fieldsToDecodeInput = document.getElementById('fieldsToDecode');
+    const decodeBtn = document.getElementById('decodeBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    const copyAnswersBtn = document.getElementById('copyAnswersBtn');
+    const answersContainer = document.getElementById('answersContainer');
+    const answersTextarea = document.getElementById('answersTextarea');
+
+    let currentFileName = "decoded_data.json";
+
+    // Show status message
+    function showStatus(msg, type) {
+      statusMsg.textContent = msg;
+      statusMsg.className = `status-msg ${type}`;
+      setTimeout(() => {
+        if(statusMsg.textContent === msg) statusMsg.textContent = '';
+      }, 3000);
+    }
+
+    // File Upload Handler
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      currentFileName = file.name.replace('.json', '_decoded.json');
+      
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          // Parse to validate and format nicely, then set to editor
+          const parsed = JSON.parse(event.target.result);
+          inputEditor.setValue(JSON.stringify(parsed, null, 2), -1);
+          showStatus("File loaded successfully!", "success");
+        } catch (err) {
+          inputEditor.setValue(event.target.result, -1);
+          showStatus("File loaded, but invalid JSON format.", "error");
+        }
+      };
+      reader.onerror = () => showStatus("Error reading file", "error");
+      reader.readAsText(file);
+    });
+
+    // Decoder Logic based on algo.md
+    function dcode(encodedText, key) {
+      if (typeof encodedText !== "string" || encodedText === "") return encodedText;
+      let decodedText = "";
+      for (let n = 0; n < encodedText.length; ++n) {
+        decodedText += String.fromCharCode(encodedText.charCodeAt(n) - key.charCodeAt(n % 16));
+      }
+      return decodedText;
+    }
+
+    function decodeObject(obj, fieldsToDecode, key) {
+      if (Array.isArray(obj)) {
+        obj.forEach(item => decodeObject(item, fieldsToDecode, key));
+      } else if (obj !== null && typeof obj === 'object') {
+        for (let k in obj) {
+          if (fieldsToDecode.includes(k) && typeof obj[k] === 'string') {
+            obj[k] = dcode(obj[k], key);
+          } else {
+            decodeObject(obj[k], fieldsToDecode, key);
+          }
+        }
+      }
+    }
+
+    // Extract answers for clean numbered list
+    function extractAnswers(obj) {
+      let answers = [];
+      function traverse(o) {
+        if (Array.isArray(o)) {
+          o.forEach(traverse);
+        } else if (o !== null && typeof o === 'object') {
+          if (o.hasOwnProperty('answer')) {
+            answers.push(o.answer);
+          }
+          for (let k in o) {
+            if (k !== 'answer') {
+              traverse(o[k]);
+            }
+          }
+        }
+      }
+      traverse(obj);
+      return answers;
+    }
+
+    // Decode Button Handler
+    decodeBtn.addEventListener('click', () => {
+      const key = decryptionKey.value.trim();
+      if (!key) {
+        showStatus("Please provide a decryption key.", "error");
+        return;
+      }
+
+      const fieldsStr = fieldsToDecodeInput.value;
+      const fieldsToDecode = fieldsStr.split(',').map(s => s.trim()).filter(s => s);
+
+      const rawJson = inputEditor.getValue().trim();
+      if (!rawJson) {
+        showStatus("Please paste or upload JSON first.", "error");
+        return;
+      }
+
+      try {
+        const t0 = performance.now();
+        
+        let obj = JSON.parse(rawJson);
+        decodeObject(obj, fieldsToDecode, key);
+        
+        outputEditor.setValue(JSON.stringify(obj, null, 2), -1);
+        
+        const answers = extractAnswers(obj);
+        if (answers.length > 0) {
+          answersContainer.style.display = 'flex';
+          answersTextarea.value = answers.map((ans, i) => `${i + 1}. ${ans}`).join('\n');
+        } else {
+          answersContainer.style.display = 'none';
+          answersTextarea.value = '';
+        }
+        
+        const t1 = performance.now();
+        showStatus(`Decoded successfully in ${(t1 - t0).toFixed(2)}ms!`, "success");
+      } catch (err) {
+        console.error(err);
+        showStatus("Error: Invalid JSON input.", "error");
+      }
+    });
+
+    // Copy Handler
+    copyBtn.addEventListener('click', () => {
+      const outVal = outputEditor.getValue();
+      if (!outVal) return;
+      navigator.clipboard.writeText(outVal).then(() => {
+        showStatus("Copied to clipboard!", "success");
+      }).catch(() => {
+        showStatus("Failed to copy", "error");
+      });
+    });
+
+    // Download Handler
+    downloadBtn.addEventListener('click', () => {
+      const outVal = outputEditor.getValue();
+      if (!outVal) return;
+      const blob = new Blob([outVal], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = currentFileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showStatus("Download started", "success");
+    });
+
+    // Copy Answers Handler
+    if (copyAnswersBtn) {
+      copyAnswersBtn.addEventListener('click', () => {
+        const outVal = answersTextarea.value;
+        if (!outVal) return;
+        navigator.clipboard.writeText(outVal).then(() => {
+          showStatus("Answer list copied to clipboard!", "success");
+        }).catch(() => {
+          showStatus("Failed to copy answer list", "error");
+        });
+      });
+    }
+  </script>
+</body>
+</html>

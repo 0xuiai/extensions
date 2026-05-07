@@ -48,4 +48,4 @@ from this grab all  "questions": [
           "q": {
             "_id":
 
-"_id" this object and maintain carefully serial one by one okay aftare that "_id" this id value search in a api json file like are have answer 
+"_id" this object and maintain carefully serial one by one okay aftare that "_id" this id value search in a api json file like are have answer that fro is data.json file i host this data.json a sever okay and add the json url to entention for auto search and get answer by api  after .

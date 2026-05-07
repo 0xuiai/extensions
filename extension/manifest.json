@@ -22,14 +22,15 @@
   "host_permissions": [
     "*://chorcha.net/*",
     "*://mujib.chorcha.net/*",
-    "https://generativelanguage.googleapis.com/*"
+    "https://generativelanguage.googleapis.com/*",
+    "https://cdn.jsdelivr.net/*"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["*://chorcha.net/*"],
+      "matches": ["*://chorcha.net/*", "*://mujib.chorcha.net/*"],
       "js": ["content.js"]
     }
   ],
